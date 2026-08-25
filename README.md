@@ -1,0 +1,183 @@
+# Quran Semantic Search
+
+A semantic search engine for the Quran that retrieves verses by **meaning**, not only by exact keyword matches. The project uses a Sentence Transformers embedding model, FAISS vector search, and a Streamlit web interface.
+
+## Features
+
+- Semantic search across all **6,236 Quran verses**.
+- Arabic natural-language queries.
+- Search within the whole Quran or filter by a specific Surah.
+- Adjustable number of returned results (`1` to `10`).
+- Similarity score shown for every result.
+- Quran text with tashkeel for display.
+- A no-tashkeel version of the text for embedding/search preparation.
+- Precomputed Quran embeddings and FAISS indexes are included in `data/`.
+
+## Tech Stack
+
+- **Python**
+- **Streamlit** — web user interface
+- **Sentence Transformers** — Arabic text embeddings
+- **FAISS** — vector similarity search
+- **Pandas** — Quran data loading and result handling
+- **NumPy** — embedding storage and numerical operations
+
+## Embedding Model
+
+The project uses:
+
+```text
+silma-ai/silma-embedding-sts-v0.1
+```
+
+The model is loaded through `sentence-transformers`. On the first run, it may need to be downloaded and cached locally.
+
+## Project Structure
+
+```text
+quran-semantic-search/
+├── data/
+│   ├── quran.txt
+│   ├── quran_no_tashkeel.txt
+│   ├── quran_embeddings.npy
+│   ├── quran.index
+│   ├── surah_indexes/
+│   └── surah_names.py
+│
+├── src/
+│   ├── app.py
+│   ├── data_loader.py
+│   ├── embeddings.py
+│   ├── build_index.py
+│   └── search.py
+│
+├── .gitignore
+├── requirements.txt
+└── README.md
+```
+
+## Setup
+
+### 1. Clone the repository
+
+```bash
+git clone <your-repository-url>
+cd quran-semantic-search
+```
+
+### 2. Create a virtual environment
+
+Windows:
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+```
+
+macOS/Linux:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+### 3. Install the dependencies
+
+```bash
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+> The development environment used Python **3.13.9** and the package versions pinned in `requirements.txt`.
+
+## Run the Application
+
+From the project root:
+
+```bash
+streamlit run src/app.py
+```
+
+Streamlit will provide a local URL in the terminal.
+
+Example queries:
+
+```text
+كيف يجب أن يعامل الإنسان والديه؟
+الصبر على المصائب والشدائد
+مغفرة الله للذنوب
+أهمية الصلاة والمحافظة عليها
+```
+
+## How Search Works
+
+1. `data_loader.py` loads the Quran text and aligns the verses.
+2. The query is encoded using `silma-ai/silma-embedding-sts-v0.1`.
+3. The query embedding is L2-normalized.
+4. FAISS searches the stored Quran embeddings using similarity search.
+5. The highest-scoring verses are returned with:
+   - Surah name
+   - Ayah number
+   - Quran text
+   - Similarity score
+6. If a specific Surah is selected, its dedicated FAISS index is used.
+
+## Rebuild the Embeddings and Indexes
+
+You do not need to rebuild the embeddings or indexes for normal use because they are already included in the project.
+
+Rebuild them if you change the Quran data or embedding model.
+
+### Generate embeddings
+
+```bash
+cd src
+python embeddings.py
+cd ..
+```
+
+This creates:
+
+```text
+data/quran_embeddings.npy
+```
+
+### Build FAISS indexes
+
+From the project root:
+
+```bash
+python src/build_index.py
+```
+
+This creates:
+
+```text
+data/quran.index
+data/surah_indexes/*.index
+```
+
+## Data Format
+
+The Quran text files contain one verse per line using:
+
+```text
+surah_number|ayah_number|verse_text
+```
+
+Example:
+
+```text
+1|1|...
+1|2|...
+```
+
+Both Quran text files contain **6,236 verses**.
+
+## Notes
+
+- Keep `quran.txt` and `quran_no_tashkeel.txt` in the same verse order.
+- If the embedding model changes, regenerate the embeddings and FAISS indexes.
+- The main FAISS index is stored in `data/quran.index`.
+- Surah-specific indexes are stored in `data/surah_indexes/`.
+- `.venv`, caches, IDE files, logs, and secrets are excluded using `.gitignore`.
